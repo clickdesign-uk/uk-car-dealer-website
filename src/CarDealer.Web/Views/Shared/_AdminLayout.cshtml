@@ -118,6 +118,10 @@
             {
                 <a asp-controller="AdminProfile" asp-action="Index" class="@Active("adminprofile")"><i class="bi bi-person-vcard"></i>My details</a>
             }
+            @if (!isPrivate)
+            {
+                <a asp-controller="AdminSalesTeam" asp-action="Index" class="@Active("adminsalesteam")"><i class="bi bi-person-badge"></i>Sales team</a>
+            }
             @if (!isPrivate && isAdmin)
             {
                 <a asp-controller="AdminUsers" asp-action="Index" class="@Active("adminusers")"><i class="bi bi-people"></i>Staff logins</a>

@@ -17,7 +17,7 @@ namespace CarDealer.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -210,6 +210,9 @@ namespace CarDealer.Core.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
+                    b.Property<int?>("SalespersonId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("Seats")
                         .HasColumnType("int");
 
@@ -258,6 +261,8 @@ namespace CarDealer.Core.Migrations
 
                     b.HasIndex("Registration")
                         .IsUnique();
+
+                    b.HasIndex("SalespersonId");
 
                     b.HasIndex("SellerId");
 
@@ -534,6 +539,43 @@ namespace CarDealer.Core.Migrations
                     b.HasIndex("SortOrder");
 
                     b.ToTable("Features");
+                });
+
+            modelBuilder.Entity("CarDealer.Core.Models.Salesperson", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<int?>("SellerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WhatsApp")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SellerId");
+
+                    b.ToTable("Salespeople");
                 });
 
             modelBuilder.Entity("CarDealer.Core.Models.SavedCar", b =>
@@ -953,10 +995,17 @@ namespace CarDealer.Core.Migrations
 
             modelBuilder.Entity("CarDealer.Core.Models.Car", b =>
                 {
+                    b.HasOne("CarDealer.Core.Models.Salesperson", "Salesperson")
+                        .WithMany("Cars")
+                        .HasForeignKey("SalespersonId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CarDealer.Core.Models.Seller", "Seller")
                         .WithMany("Cars")
                         .HasForeignKey("SellerId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Salesperson");
 
                     b.Navigation("Seller");
                 });
@@ -1046,6 +1095,16 @@ namespace CarDealer.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Enquiry");
+                });
+
+            modelBuilder.Entity("CarDealer.Core.Models.Salesperson", b =>
+                {
+                    b.HasOne("CarDealer.Core.Models.Seller", "Seller")
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Seller");
                 });
 
             modelBuilder.Entity("CarDealer.Core.Models.SavedCar", b =>
@@ -1148,6 +1207,11 @@ namespace CarDealer.Core.Migrations
                 });
 
             modelBuilder.Entity("CarDealer.Core.Models.Feature", b =>
+                {
+                    b.Navigation("Cars");
+                });
+
+            modelBuilder.Entity("CarDealer.Core.Models.Salesperson", b =>
                 {
                     b.Navigation("Cars");
                 });

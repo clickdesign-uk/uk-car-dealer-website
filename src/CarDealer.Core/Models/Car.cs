@@ -87,6 +87,10 @@ public class Car
     public int? SellerId { get; set; }
     public Seller? Seller { get; set; }
 
+    /// <summary>Optional: the salesperson whose number is shown on this advert instead of the seller's or dealership's.</summary>
+    public int? SalespersonId { get; set; }
+    public Salesperson? Salesperson { get; set; }
+
     /// <summary>The owner's note when an advert needs changes.</summary>
     [StringLength(500)]
     public string? ReviewNote { get; set; }

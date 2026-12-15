@@ -24,6 +24,17 @@
     var callLink = seller is null ? dealer.PhoneLink : seller.PhoneLink;
     var waMessage = $"Hi, I'm interested in the {Model.Title} ({Model.PriceText}): {pageUrl}";
     var whatsApp = seller is null ? dealer.WhatsAppLink(waMessage) : seller.WhatsAppLink(waMessage);
+    // A salesperson chosen for this car: their numbers first, the main ones for anything they don't have.
+    var contact = Model.Salesperson is { IsActive: true, HasContact: true } sp ? sp : null;
+    if (contact is not null)
+    {
+        if (!string.IsNullOrWhiteSpace(contact.Phone))
+        {
+            callPhone = contact.Phone;
+            callLink = contact.PhoneLink;
+        }
+        whatsApp = contact.WhatsAppLink(waMessage) ?? whatsApp;
+    }
     var sellerCars = ViewData["SellerCarCount"] as int? ?? 0;
 
     ViewData["Title"] = Model.Title + " - " + Model.PriceText;
@@ -265,13 +276,17 @@
                     @if (forSale)
                     {
                         <div class="d-grid gap-2">
+                            @if (contact is not null)
+                            {
+                                <div class="small text-muted-2"><i class="bi bi-person-badge me-1"></i>Ask for <strong class="text-ink">@contact.Name</strong></div>
+                            }
                             @if (!string.IsNullOrWhiteSpace(callPhone))
                             {
                                 <a class="btn btn-primary btn-lg" href="tel:@callLink"><i class="bi bi-telephone me-2"></i>Call @callPhone</a>
                             }
                             @if (whatsApp is string wa)
                             {
-                                <a class="btn btn-whatsapp" href="@wa" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-2"></i>@(seller is null ? "WhatsApp us" : "WhatsApp the seller")</a>
+                                <a class="btn btn-whatsapp" href="@wa" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-2"></i>@(contact is not null ? "WhatsApp " + contact.Name : seller is null ? "WhatsApp us" : "WhatsApp the seller")</a>
                             }
                             <a class="btn btn-outline-primary" href="#enquire"><i class="bi bi-chat-left-text me-2"></i>Send an enquiry</a>
                         </div>

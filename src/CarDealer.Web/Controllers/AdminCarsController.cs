@@ -82,7 +82,7 @@ public class AdminCarsController(
     }
 
     [HttpPost("new")]
-    public async Task<IActionResult> Create([Bind(EditableFields)] Car input, int? listedBy, int[]? featureIds, bool addPhotos = false)
+    public async Task<IActionResult> Create([Bind(EditableFields)] Car input, int? listedBy, int? salesperson, int[]? featureIds, bool addPhotos = false)
     {
         Normalise(input);
         await CheckRegistrationIsFreeAsync(input, excludeId: null);
@@ -90,11 +90,13 @@ public class AdminCarsController(
             ModelState.AddModelError(string.Empty, $"The demo allows up to {demo.Value.MaxCars} cars. Delete one to add another - everything resets tonight.");
         if (!ModelState.IsValid)
         {
+            input.SalespersonId = salesperson;
             await AddFormDataAsync(featureIds);
             return View(input);
         }
 
         input.SellerId = me.IsOwner ? await ValidSellerIdAsync(listedBy) : me.SellerId;
+        input.SalespersonId = await ValidSalespersonIdAsync(salesperson, input.SellerId);
         var seller = input.SellerId is int sid ? await db.Sellers.FindAsync(sid) : null;
         if (!me.IsOwner)
             input.Featured = false;
@@ -132,7 +134,7 @@ public class AdminCarsController(
     }
 
     [HttpPost("{id:int}")]
-    public async Task<IActionResult> Edit(int id, [Bind(EditableFields)] Car input, int? listedBy, decimal? soldPrice, int[]? featureIds)
+    public async Task<IActionResult> Edit(int id, [Bind(EditableFields)] Car input, int? listedBy, int? salesperson, decimal? soldPrice, int[]? featureIds)
     {
         var car = await me.Cars(db).Include(c => c.Photos).Include(c => c.Seller).Include(c => c.Features)
             .AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id);
@@ -147,6 +149,7 @@ public class AdminCarsController(
             input.Photos = car.Photos;
             input.Seller = car.Seller;
             input.SellerId = car.SellerId;
+            input.SalespersonId = salesperson;
             input.ReviewNote = car.ReviewNote;
             input.IsActive = car.IsActive;
             input.CreatedAt = car.CreatedAt;
@@ -174,6 +177,12 @@ public class AdminCarsController(
             car.SellerId = await ValidSellerIdAsync(listedBy);
             car.Seller = car.SellerId is int sid ? await db.Sellers.FindAsync(sid) : null;
         }
+        // The form lists the editor's own sales team, so only change it on their own cars
+        // (the site owner editing a dealer's car keeps that dealer's choice).
+        if (car.SellerId == me.SellerId)
+            car.SalespersonId = await ValidSalespersonIdAsync(salesperson, car.SellerId);
+        else if (car.SalespersonId is int current && !await db.Salespeople.AnyAsync(p => p.Id == current && p.SellerId == car.SellerId))
+            car.SalespersonId = null; // listed by someone else now: their team, not the old one
         ApplyStatus(car, AllowedStatus(requested, car.Status, car.Seller, contentChanged: true), soldPrice);
         car.UpdatedAt = DateTime.UtcNow;
         car.UpdatedBy = me.DisplayName;
@@ -468,6 +477,7 @@ public class AdminCarsController(
         ViewData["Features"] = await db.Features.AsNoTracking()
             .Where(f => f.IsActive || selected.Contains(f.Id))
             .OrderBy(f => f.Group).ThenBy(f => f.SortOrder).ThenBy(f => f.Name).ToListAsync();
+        ViewData["Salespeople"] = await me.Salespeople(db).AsNoTracking().OrderBy(p => p.Name).ToListAsync();
         if (me.IsOwner && me.IsMarketplace)
             ViewData["Sellers"] = await db.Sellers.AsNoTracking()
                 .Where(s => s.Status != SellerStatus.Suspended)
@@ -487,6 +497,10 @@ public class AdminCarsController(
     /// <summary>The owner can list a car for any seller; 0 or empty = the site owner.</summary>
     private async Task<int?> ValidSellerIdAsync(int? listedBy) =>
         me.IsMarketplace && listedBy is int id && id > 0 && await db.Sellers.AnyAsync(s => s.Id == id) ? id : null;
+
+    /// <summary>A salesperson from the same team as the car's seller (the site's own team for the owner's cars); otherwise none.</summary>
+    private async Task<int?> ValidSalespersonIdAsync(int? salesperson, int? carSellerId) =>
+        salesperson is int id && id > 0 && await db.Salespeople.AnyAsync(p => p.Id == id && p.SellerId == carSellerId) ? id : null;
 
     private static void Normalise(Car car)
     {

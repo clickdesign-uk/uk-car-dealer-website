@@ -1,0 +1,88 @@
+@model List<CarDealer.Web.Controllers.AdminSalesTeamController.SalespersonRow>
+@{
+    ViewData["Title"] = "Sales team";
+}
+@section Actions {
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#itemModal"><i class="bi bi-plus-lg me-1"></i>Add salesperson</button>
+}
+<div class="a-card">
+    <div class="reorder-hint">
+        <i class="bi bi-info-circle me-1"></i>Choose a salesperson on a car's form and that advert shows their name and number.
+        Cars without one show the main number.
+    </div>
+    <div class="table-responsive">
+        <table class="table a-table">
+            <thead><tr><th>Name</th><th>Phone</th><th>WhatsApp</th><th>Cars for sale</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model)
+                {
+                    var p = row.Person;
+                    var (code, number) = WhatsAppNumber.Split(p.WhatsApp);
+                    var edit = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        id = p.Id, name = p.Name, phone = p.Phone ?? "",
+                        whatsAppCode = p.WhatsApp is null ? WhatsAppNumber.DefaultCode : code,
+                        whatsAppNumber = p.WhatsApp is null ? "" : number,
+                        isActive = p.IsActive,
+                    });
+                    <tr>
+                        <td class="fw-semibold text-ink">@p.Name</td>
+                        <td class="text-nowrap">@(p.Phone ?? "-")</td>
+                        <td class="text-nowrap">@(p.WhatsApp ?? "-")</td>
+                        <td>@row.LiveCars</td>
+                        <td>
+                            @if (p.IsActive)
+                            {
+                                <span class="badge text-bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-secondary">Not shown</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <button type="button" class="btn btn-ghost" data-bs-toggle="modal" data-bs-target="#itemModal" data-edit="@edit" title="Edit" aria-label="Edit @p.Name"><i class="bi bi-pencil"></i></button>
+                                <form method="post" asp-action="Delete" asp-route-id="@p.Id" class="m-0" data-confirm="@(row.LiveCars > 0 ? $"{p.Name}'s {row.LiveCars} car(s) will show the main number instead." : $"{p.Name} is removed from the sales team.")" data-confirm-title="Remove @p.Name?" data-confirm-ok="Remove" data-confirm-style="danger">
+                                    <button class="btn btn-ghost text-danger" title="Remove" aria-label="Remove @p.Name" data-no-loading="1"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr class="empty-row"><td colspan="6" class="text-center text-muted-2">No salespeople yet. Add one to show a different number on some adverts.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="itemModal" tabindex="-1" aria-hidden="true" data-modal-form data-add-title="Add salesperson" data-edit-title="Edit salesperson">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-action="Save" class="modal-content border-0" style="border-radius:16px">
+            <div class="modal-header"><h5 class="modal-title">Add salesperson</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="id" value="0" />
+                <div class="row g-3">
+                    <div class="col-12"><label class="form-label" for="spName">Name</label><input id="spName" name="name" class="form-control" maxlength="80" required placeholder="e.g. Ahmed" /></div>
+                    <div class="col-12"><label class="form-label" for="spPhone">Phone</label><input id="spPhone" name="phone" type="tel" inputmode="tel" class="form-control" maxlength="30" placeholder="07700 900123" /></div>
+                    <div class="col-12">
+                        <label class="form-label" for="whatsAppNumber">WhatsApp (optional)</label>
+                        <partial name="_WhatsAppInput" model='("whatsAppNumber", (string?)null, (string?)null)' />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="spActive" name="isActive" value="true" checked />
+                            <input type="hidden" name="isActive" value="false" />
+                            <label class="form-check-label" for="spActive">Show their number on their cars</label>
+                        </div>
+                        <div class="form-text">Switch off when someone's away: their cars show the main number until you switch it back on.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
+        </form>
+    </div>
+</div>

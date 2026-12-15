@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Testimonial> Testimonials => Set<Testimonial>();
     public DbSet<EnquiryNote> EnquiryNotes => Set<EnquiryNote>();
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+    public DbSet<Salesperson> Salespeople => Set<Salesperson>();
 
     /// <summary>Logins with any of the given roles.</summary>
     public IQueryable<ApplicationUser> UsersInRoles(params string[] roles) =>
@@ -136,6 +137,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasIndex(c => c.SoldAt);
             // A seller can't be deleted while they still have cars.
             e.HasOne(c => c.Seller).WithMany(s => s.Cars).HasForeignKey(c => c.SellerId).OnDelete(DeleteBehavior.Restrict);
+            // Removing a salesperson puts their cars back on the seller's / dealership's number.
+            e.HasOne(c => c.Salesperson).WithMany(p => p.Cars).HasForeignKey(c => c.SalespersonId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<Salesperson>(e =>
+        {
+            e.HasIndex(p => p.SellerId);
+            e.HasOne(p => p.Seller).WithMany().HasForeignKey(p => p.SellerId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Seller>(e =>

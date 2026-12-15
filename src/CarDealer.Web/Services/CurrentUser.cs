@@ -51,6 +51,10 @@ public class CurrentUser(IHttpContextAccessor http, IOptions<MarketplaceOptions>
     public IQueryable<ApplicationUser> Logins(AppDbContext db) =>
         IsOwner ? db.StaffUsers().Where(u => u.SellerId == null) : db.StaffUsers().Where(u => u.SellerId == SellerId);
 
+    /// <summary>The sales team whose numbers this person may put on adverts: the site's own, or their seller's.</summary>
+    public IQueryable<Salesperson> Salespeople(AppDbContext db) =>
+        db.Salespeople.Where(p => p.SellerId == SellerId);
+
     public Task<Seller?> SellerAsync(AppDbContext db) =>
         SellerId is int id ? db.Sellers.FirstOrDefaultAsync(s => s.Id == id) : Task.FromResult<Seller?>(null);
 }

@@ -4,6 +4,7 @@
     var isMarket = ViewData["IsMarketplace"] is true;
     var needsReview = ViewData["NeedsReview"] is true;
     var sellers = ViewData["Sellers"] as List<Seller>;
+    var salespeople = ViewData["Salespeople"] as List<Salesperson> ?? new List<Salesperson>();
 
     // Status choices depend on who is editing.
     var statuses = new List<(CarStatus Value, string Label)>();
@@ -47,6 +48,21 @@
                 }
             </select>
             <div class="form-text">Enquiries go to this seller.</div>
+        </div>
+        <div class="col-md-6 d-none d-md-block"></div>
+    }
+    @if (salespeople.Count > 0 || Model.SalespersonId is not null)
+    {
+        <div class="col-12 col-md-6">
+            <label for="salesperson" class="form-label">Contact for this car</label>
+            <select id="salesperson" name="salesperson" class="form-select">
+                <option value="">Main number</option>
+                @foreach (var p in salespeople)
+                {
+                    <option value="@p.Id" selected="@(Model.SalespersonId == p.Id)">@(p.Name + " - " + (p.Phone ?? p.WhatsApp) + (p.IsActive ? "" : " (switched off)"))</option>
+                }
+            </select>
+            <div class="form-text">The advert shows this person's number. <a asp-controller="AdminSalesTeam" asp-action="Index">Manage the sales team</a></div>
         </div>
         <div class="col-md-6 d-none d-md-block"></div>
     }

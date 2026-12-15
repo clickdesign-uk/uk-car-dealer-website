@@ -17,6 +17,10 @@ Customer accounts and a fuller admin. Sign-in now uses ASP.NET Core Identity. Th
 - New neutral default pictures for the banner, example cars and cars without photos.
 
 ### Admin
+- **Sales team** (`/admin/sales-team`): add salespeople with their phone and WhatsApp, then choose one on a car's form
+  ("Contact for this car"). That advert shows "Ask for <name>" with their numbers; cars without one, or whose salesperson
+  is switched off or removed, show the main number. On a marketplace each dealer has their own team
+  (migration `AddSalespeople`).
 - Saving a car or seller goes back to the list with a "saved" message; a new car can be saved with or without going on to photos.
 - **Opening hours** are set with a row per day (open / closed, from, to) instead of typed text. Existing text is read in; anything that isn't a day is kept as a note.
 - **WhatsApp** numbers have a country code list and are checked; validation problems are listed at the top of the page.

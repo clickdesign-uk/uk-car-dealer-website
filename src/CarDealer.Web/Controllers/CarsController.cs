@@ -75,6 +75,7 @@ public class CarsController(AppDbContext db, MotHistoryClient motHistory, ILogge
         var car = await CarQuery.Viewable(db.Cars.AsNoTracking())
             .Include(c => c.Photos)
             .Include(c => c.Seller)
+            .Include(c => c.Salesperson)
             .Include(c => c.Features).ThenInclude(f => f.Feature)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.Id == id);
